@@ -28,7 +28,9 @@ class Game {
         this.stats = {
             frameCount: 0,
             fps: 0,
-            lastTime: performance.now()
+            lastTime: performance.now(),
+            blocksPlaced: 0,
+            blocksRemoved: 0
         };
 
         // Setup event listeners
@@ -116,12 +118,16 @@ class Game {
         window.addEventListener('placeBlock', () => {
             if (!this.isPaused && this.isRunning) {
                 this.currentPlayer.placeBlock(this.world, this.camera.camera);
+                this.stats.blocksPlaced++;
+                this.updateMission();
             }
         });
 
         window.addEventListener('removeBlock', () => {
             if (!this.isPaused && this.isRunning) {
                 this.currentPlayer.removeBlock(this.world, this.camera.camera);
+                this.stats.blocksRemoved++;
+                this.updateMission();
             }
         });
 
@@ -157,6 +163,7 @@ class Game {
         if (!this.camera.isMobile) {
             this.camera.lock();
         }
+        this.updateMission();
         this.ui.showNotification('🎮 Game Started! Build together!');
     }
 
@@ -192,6 +199,36 @@ class Game {
         this.inputManager.player = this.currentPlayer;
         this.ui.updateMobilePlayerLabel(this.currentPlayer.name);
         this.ui.showNotification(`Switched to ${this.currentPlayer.name}!`);
+        this.stats.switchedPlayer = true;
+        this.updateMission();
+    }
+
+    updateMission() {
+        const placeCount = Math.min(this.stats.blocksPlaced, 5);
+        const removeCount = Math.min(this.stats.blocksRemoved, 3);
+        const switchCount = this.stats.switchedPlayer ? 1 : 0;
+
+        const placeElement = document.getElementById('mission-place');
+        const removeElement = document.getElementById('mission-remove');
+        const switchElement = document.getElementById('mission-switch');
+
+        if (placeElement) {
+            placeElement.classList.toggle('complete', placeCount === 5);
+            placeElement.querySelector('span').textContent = `${placeCount}/5`;
+        }
+        if (removeElement) {
+            removeElement.classList.toggle('complete', removeCount === 3);
+            removeElement.querySelector('span').textContent = `${removeCount}/3`;
+        }
+        if (switchElement) {
+            switchElement.classList.toggle('complete', switchCount === 1);
+            switchElement.querySelector('span').textContent = `${switchCount}/1`;
+        }
+
+        if (placeCount === 5 && removeCount === 3 && switchCount === 1 && !this.stats.questComplete) {
+            this.stats.questComplete = true;
+            this.ui.showNotification('🏆 Quest complete! Reyansh is a Master Builder!');
+        }
     }
 
     saveWorld() {

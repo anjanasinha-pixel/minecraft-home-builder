@@ -150,17 +150,25 @@ class Player {
     update(deltaTime, world) {
         // Handle movement
         this.updateMovement(deltaTime);
-
-        // Apply gravity
         this.velocity.y += CONSTANTS.GRAVITY * deltaTime;
-
-        // Update position
         this.position.add(this.velocity.clone().multiplyScalar(deltaTime));
 
-        // Ground collision
-        const groundBlock = world.getBlockAtPosition(this.position);
-        if (groundBlock.type !== 'air') {
-            this.position.y = Math.max(this.position.y, CONSTANTS.GROUND_LEVEL + 1);
+        const footY = this.position.y - 1;
+        let supportTop = -Infinity;
+        for (let y = Math.floor(footY); y >= Math.floor(footY) - 3 && y >= -1; y--) {
+            const block = world.getBlockAtPosition(new THREE.Vector3(
+                Math.round(this.position.x),
+                y,
+                Math.round(this.position.z)
+            ));
+            if (block.type !== 'air') {
+                supportTop = y + 1.5;
+                break;
+            }
+        }
+
+        if (supportTop !== -Infinity && this.position.y <= supportTop) {
+            this.position.y = supportTop;
             this.velocity.y = 0;
             this.isOnGround = true;
         } else {
@@ -269,7 +277,7 @@ class Player {
     removeBlock(world, camera) {
         const direction = new THREE.Vector3(0, 0, -1);
         direction.applyQuaternion(camera.quaternion);
-        
+
         const intersection = world.castRay(
             camera.position,
             direction,
@@ -277,13 +285,13 @@ class Player {
         );
 
         if (intersection) {
-            const point = intersection.point;
-            const x = Math.round(point.x);
-            const y = Math.round(point.y);
-            const z = Math.round(point.z);
-            
+            const position = intersection.object.position;
+            const x = Math.round(position.x);
+            const y = Math.round(position.y);
+            const z = Math.round(position.z);
+
             world.removeBlock(x, y, z);
-            this.showNotification(`Removed block!`);
+            this.showNotification('Removed block!');
         }
     }
 
